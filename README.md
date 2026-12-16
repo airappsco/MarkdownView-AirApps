@@ -112,6 +112,8 @@ MarkdownView("Inline math: $E = mc^2$")
 
 Both inline math and display math are supported.
 
+A formula that SwiftMath cannot read, and an empty formula, is shown as the text that was written, with its delimiters.
+
 Math rendering is available on iOS and macOS when the `LaTeX` trait is enabled. The trait is enabled by default.
 
 ### Customize appearances

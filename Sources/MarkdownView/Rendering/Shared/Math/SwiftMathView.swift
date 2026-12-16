@@ -18,41 +18,31 @@ struct SwiftMathView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private var equation: String {
-        guard let mathRepresentation = MathParser(text: latex).mathRepresentations.first,
-              mathRepresentation.range == latex.startIndex..<latex.endIndex,
-              !mathRepresentation.kind.preservesTerminatorsWhenRendering else {
-            return latex
-        }
-
-        let contentStartIndex = latex.index(
-            mathRepresentation.range.lowerBound,
-            offsetBy: mathRepresentation.kind.leftTerminator.count
-        )
-        let contentEndIndex = latex.index(
-            mathRepresentation.range.upperBound,
-            offsetBy: -mathRepresentation.kind.rightTerminator.count
-        )
-        return String(latex[contentStartIndex..<contentEndIndex])
-    }
-
     private var textColor: MTColor {
         MTColor(colorScheme == .dark ? Color.white : Color.black)
     }
     
     var body: some View {
-        SwiftMathPlatformView(
-            equation: equation,
-            fontSize: font.asPlatformFont.pointSize,
-            labelMode: labelMode,
-            textAlignment: textAlignment,
-            textColor: textColor
-        )
-        .alignmentGuide(.firstTextBaseline) { dimensions in
-            font.asPlatformFont.ascender
-        }
-        .alignmentGuide(.lastTextBaseline) { dimensions in
-            font.asPlatformFont.ascender
+        let equation = SwiftMathEquation(source: latex)
+
+        if equation.isRenderable {
+            SwiftMathPlatformView(
+                equation: equation.latex,
+                fontSize: font.asPlatformFont.pointSize,
+                labelMode: labelMode,
+                textAlignment: textAlignment,
+                textColor: textColor
+            )
+            .alignmentGuide(.firstTextBaseline) { dimensions in
+                font.asPlatformFont.ascender
+            }
+            .alignmentGuide(.lastTextBaseline) { dimensions in
+                font.asPlatformFont.ascender
+            }
+        } else {
+            // SwiftMath draws nothing for this formula, so show what was written instead of a gap.
+            Text(verbatim: equation.source)
+                .font(font._swiftUIFont)
         }
     }
 }
@@ -128,6 +118,18 @@ extension SwiftMathPlatformView: NSViewRepresentable {
         Text("Hello World: ")
         SwiftMathView(
             latex: #"\(\int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}\)"#,
+            font: PlatformFont.preferredFont(forTextStyle: .body),
+            labelMode: .text,
+            textAlignment: .left
+        )
+    }
+}
+
+#Preview("Unreadable formula") {
+    HStack(alignment: .firstTextBaseline) {
+        Text("Hello World: ")
+        SwiftMathView(
+            latex: #"\(\notacommand{x}\)"#,
             font: PlatformFont.preferredFont(forTextStyle: .body),
             labelMode: .text,
             textAlignment: .left
