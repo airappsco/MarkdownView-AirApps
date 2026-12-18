@@ -58,6 +58,22 @@ struct SwiftMathView: View {
 }
 
 fileprivate struct SwiftMathPlatformView {
+    /// Jira: ENG-53306
+    ///
+    /// Business Goal:
+    /// SwiftMath 1.8.0 breaks a formula into lines against `preferredMaxLayoutWidth`. When that value is 0,
+    /// it uses the label's current width, which is 0 before the first layout. Every spacing or term break
+    /// then goes to a new line, and formulas such as `\dfrac{a}{b} \qquad \tfrac{1}{2}` are drawn stacked
+    /// with missing parts.
+    ///
+    /// Business Rule:
+    /// Formulas are never broken into lines. Width that does not fit is handled by the horizontal scroll
+    /// in `MarkdownDisplayMathView`.
+    ///
+    /// Constraint:
+    /// The value must stay larger than any formula width shown in a message.
+    static let unwrappedLayoutWidth: CGFloat = 100_000
+
     var equation: String
     var fontSize: CGFloat
     var labelMode: MTMathUILabelMode
@@ -80,6 +96,7 @@ fileprivate struct SwiftMathPlatformView {
 extension SwiftMathPlatformView: UIViewRepresentable {
     func makeUIView(context: Context) -> MTMathUILabel {
         let mathLabel = MTMathUILabel()
+        mathLabel.preferredMaxLayoutWidth = Self.unwrappedLayoutWidth
         mathLabel.setContentHuggingPriority(.required, for: .vertical)
         mathLabel.setContentCompressionResistancePriority(.required, for: .vertical)
         return mathLabel
@@ -103,6 +120,7 @@ extension SwiftMathPlatformView: UIViewRepresentable {
 extension SwiftMathPlatformView: NSViewRepresentable {
     func makeNSView(context: Context) -> MTMathUILabel {
         let mathLabel = MTMathUILabel()
+        mathLabel.preferredMaxLayoutWidth = Self.unwrappedLayoutWidth
         mathLabel.setContentHuggingPriority(.required, for: .vertical)
         mathLabel.setContentCompressionResistancePriority(.required, for: .vertical)
         return mathLabel
